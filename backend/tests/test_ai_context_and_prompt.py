@@ -35,9 +35,7 @@ def test_context_is_json_serializable():
 
 
 def test_all_report_modes_have_required_fields():
-    assert len(REPORT_MODES) == 12  # per spec: funny, deep_analysis, relationship_analysis, psychology_report,
-    # roast_mode, therapist_mode, executive_summary, detective_mode, story_mode,
-    # product_manager_analysis, sociologist_analysis, friendship_analysis
+    assert len(REPORT_MODES) == 13  # the 12 spec'd modes, plus the "wrapped" flagship report
     for mode in REPORT_MODES.values():
         assert mode.name
         assert mode.persona

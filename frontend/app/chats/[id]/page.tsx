@@ -80,6 +80,18 @@ export default function ChatDashboardPage() {
 
       {loaded && (
         <>
+          <Link
+            href={`/chats/${chatId}/wrapped`}
+            className="group relative overflow-hidden rounded-xl border border-[#8b3a62]/30 bg-gradient-to-br from-[#1a1a2e] via-[#3d2b56] to-[#8b3a62] p-6 text-white shadow-lg transition-transform hover:scale-[1.01]"
+          >
+            <p className="text-xs font-semibold uppercase tracking-wide text-white/70">New</p>
+            <p className="mt-1 text-xl font-bold">Your Chat, Wrapped</p>
+            <p className="mt-1 text-sm text-white/80">
+              A cinematic, Spotify-Wrapped-style story of this conversation -- built from your analytics.
+            </p>
+            <span className="mt-3 inline-block text-sm font-medium underline">Generate it &rarr;</span>
+          </Link>
+
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Overview</CardTitle>

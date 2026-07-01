@@ -15,11 +15,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.ai.parse_manual import ManualResponseParseError, parse_manual_response
-from app.ai.prompt_builder import build_prompt
 from app.ai.prompts.modes import REPORT_MODES, get_mode
 from app.ai.providers.base import AIProviderError
 from app.ai.providers.gemini import GeminiProvider
-from app.ai.report_service import build_report_context
+from app.ai.report_service import build_prompt_for_chat
 from app.analytics.types import AnalyzableMessage
 from app.db.models import Chat
 from app.db.models import Report as ReportRow
@@ -67,8 +66,7 @@ def generate_report(chat_id: int, body: GenerateReportRequest, db: Session = Dep
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     messages = _to_analyzable(chat)
-    context = build_report_context(messages)
-    prompt = build_prompt(mode, context)
+    prompt = build_prompt_for_chat(messages, mode.id)
 
     if body.provider == "manual":
         return GeneratePromptResponse(mode=mode.id, chat_id=chat_id, prompt=prompt)

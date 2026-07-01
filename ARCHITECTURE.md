@@ -213,6 +213,81 @@ treat "about" as a search keyword, diluting relevance ranking for genuinely dist
 like "goa" and "joke". Added "about" and a handful of other filler words
 (`can`, `could`, `please`, `tell`, `know`, `there`, `any`, `some`) to the stopword list.
 
+## Phase 6 additions — "Wrapped" (Spotify-Wrapped-style report)
+
+Added as a 13th report mode, alongside the original 12 (Funny, Roast, Therapist, Deep
+Analysis, etc.), not a replacement — existing modes are unchanged.
+
+**Backend decides the facts, the LLM only writes the story.** This was the explicit,
+non-negotiable requirement for this phase, so every "fun fact" a Wrapped report can contain
+is computed deterministically in Python before the prompt is built, and the prompt tells the
+model to reuse these values verbatim rather than invent or re-derive them:
+
+- `app/wrapped/signals.py` — per-participant raw signals (laughter ratio, sarcasm ratio,
+  profanity rate, night-owl fraction, a composite "chaos index", top emoji) computed straight
+  from cleaned messages, independent of the Phase 2/3 analytics/relationship engines.
+- `app/wrapped/archetypes.py` — classifies each participant into one of 8 fixed archetypes
+  (The Comedian, The Therapist, The Ghost, The Night Owl, The Chaos Machine, The Planner,
+  The Listener, The Main Character) plus a "Wildcard" fallback. Signals are rank-normalized
+  (0–1 percentile within the group, not absolute thresholds) so this generalizes across chat
+  sizes, then greedily assigned highest-score-first so archetypes don't collide. Each
+  assignment carries a `basis` string — the concrete number/behavior that earned it — so the
+  LLM has something factual to narrate rather than a bare label.
+- `app/wrapped/awards.py` — 12 deterministic awards (Main Character, Fastest Replier, Emoji
+  Champion, Professional Ghost, Conversation Starter, The Therapist, Drama Diffuser, Most
+  Wholesome, Chaos Creator, Night Owl Award, Plot Twist Generator, Question Master), each a
+  simple max/min over an existing analytics/relationship/signal metric.
+- `app/wrapped/eras.py` — buckets messages by month into quiet/warming-up/active/peak eras
+  relative to the group's own peak month; computes a "snapshot" (peak month, longest silence,
+  longest single conversation) and labels each topic as rising/fading/returning by comparing
+  first-half vs second-half frequency.
+- `app/wrapped/patterns.py` — "who breaks the silence" and weekday-vs-weekend activity ratio,
+  feeding the Hidden Patterns section.
+- `app/wrapped/engine.py` — `build_wrapped_context()` combines all of the above plus the
+  existing Phase 2/3 analytics, relationships, topics, and timeline into one context dict.
+
+**Generalized prompt schema, not a special case.** `ReportMode` (in `ai/prompts/modes.py`)
+now optionally carries `section_keys` / `section_guidance` / `voice_guide`, defaulting to the
+original Phase 4 12-key schema when unset. This let "wrapped" define its own 16-section
+schema (cover, executive_summary, group_snapshot, conversation_story, cast_of_characters,
+relationship_map, conversation_dna, hidden_patterns, timeline, topic_evolution,
+funniest_moments, awards, interesting_statistics, ai_insights, predictions, final_letter)
+without touching the other 12 modes' prompts or breaking `prompt_builder.py`'s existing
+callers. `report_service.build_context_for_mode()` routes to `build_wrapped_context()` only
+for `mode_id == "wrapped"`; every other mode is untouched.
+
+**Voice guide is its own module** (`ai/prompts/voice_guide.py`) because the style spec was
+large and specific enough (Hinglish usage rules, humor-from-observation-not-jokes rule, a
+list of forbidden robotic phrases like "Based on the provided data...") that inlining it in
+the prompt builder would have made that file unreadable. `QA_VOICE_GUIDE` is a shorter
+version reused by Ask Anything (`ai/qa_prompt.py`) so that feature's tone matches Wrapped's
+without duplicating the full guide.
+
+**Frontend:** `frontend/components/wrapped/` holds one component per section (16 total) plus
+shared helpers (`reveal.tsx` for scroll-triggered framer-motion reveals, `count-up.tsx` for
+animated big numbers, `utils.ts` for defensive `asString`/`asArray`/`asRecord` parsing, since
+LLM JSON output shape varies more than a fixed backend response would). `wrapped-report.tsx`
+assembles all 16 in the fixed spec order. The Relationship Map section renders a hand-rolled
+circular SVG layout (nodes placed evenly around a circle, edge thickness/opacity from
+`mutual_engagement_score`, node size from centrality) fed by the *existing* Phase 3
+`/api/chats/{id}/relationships` endpoint — deliberately not a new heavy graph-viz dependency,
+since personal chat group sizes are small enough that a manual layout is both simpler and
+better-looking than a force-directed library would be at this scale. The LLM's
+`relationship_map` narrative text is rendered alongside the real graph, not instead of it.
+
+The route lives at `/chats/[id]/wrapped`, follows the same Gemini/manual-bridge generation
+pattern as `/chats/[id]/reports`, and is promoted with a prominent gradient CTA card on the
+chat dashboard (`/chats/[id]`) — Wrapped is the flagship option, Reports/Ask AI remain as
+secondary links, per the "add alongside, don't replace" decision.
+
+**Known limitation:** the actual generated prose (tone, Hinglish usage, joke quality) can't
+be verified in this environment without a live Gemini key or a real manual-bridge round-trip
+through claude.ai — the prompt/voice-guide engineering is a best-effort translation of a very
+detailed style spec, not something that's been observed working end-to-end yet. Everything
+upstream of the LLM call (signals, archetypes, awards, eras, patterns, context assembly,
+prompt schema) is fully unit-tested and deterministic; the writing quality itself is the one
+piece of this phase that's unverified.
+
 ## Known limitations (Phase 1)
 
 - WhatsApp reply detection: WhatsApp's `.txt` export has no native reply

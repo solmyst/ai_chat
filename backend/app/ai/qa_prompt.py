@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import json
 
+from app.ai.prompts.voice_guide import QA_VOICE_GUIDE
+
 MAX_HISTORY_TURNS = 6
 
 
@@ -30,6 +32,7 @@ who owns it. You have pre-computed statistics, relationship metrics, topics, and
 the whole chat, plus a small set of messages retrieved specifically because they're relevant to \
 this question — not the full transcript.
 
+{QA_VOICE_GUIDE}
 Answer directly and specifically, grounded only in the data given. If the data doesn't actually \
 support a confident answer, say so plainly rather than guessing.
 

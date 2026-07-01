@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app.ai.prompts.voice_guide import WRAPPED_VOICE_GUIDE
+
 
 @dataclass
 class ReportMode:
@@ -15,6 +17,12 @@ class ReportMode:
     name: str
     description: str
     persona: str  # the tone/lens instruction injected into the prompt
+    # Optional overrides for modes that need a different section schema than
+    # the shared 12-key default (see ai/prompt_builder.py). None means "use
+    # the default" -- every mode from Phase 4 relies on that default.
+    section_keys: list[str] | None = None
+    section_guidance: str | None = None
+    voice_guide: str | None = None
 
 
 REPORT_MODES: dict[str, ReportMode] = {
@@ -110,7 +118,92 @@ REPORT_MODES: dict[str, ReportMode] = {
 }
 
 
+WRAPPED_SECTION_KEYS = [
+    "cover",
+    "executive_summary",
+    "group_snapshot",
+    "conversation_story",
+    "cast_of_characters",
+    "relationship_map",
+    "conversation_dna",
+    "hidden_patterns",
+    "timeline",
+    "topic_evolution",
+    "funniest_moments",
+    "awards",
+    "interesting_statistics",
+    "ai_insights",
+    "predictions",
+    "final_letter",
+]
+
+WRAPPED_SECTION_GUIDANCE = """\
+Section-by-section shape (use these exact top-level keys; substructure is your call, but
+follow the intent of each):
+
+- cover: {"title": a short evocative name for this chat, "tagline": one killer sentence
+  capturing what this chat actually is, "participants": [names], "period": human-readable
+  date range}. The tagline is the single most important sentence in the whole report -- make
+  it count.
+- executive_summary: 3-5 paragraphs, magazine-intro style. Overall personality of the group,
+  communication style, emotional tone, humor, what makes THIS chat unique. No statistics
+  dumped here -- interpretation, not a report.
+- group_snapshot: {"highlights": [{"label": ..., "value": ..., "note": a one-line human
+  translation of why this number matters}], "narrative": a short paragraph tying the numbers
+  together}. Use the snapshot/overview data given -- don't recompute or invent numbers.
+- conversation_story: a narrative of how this chat evolved using the eras data given (quiet
+  periods, active periods, peak period) -- describe the JOURNEY, not a list of dates. Use
+  phrases that evoke change over time, not a chronology of timestamps.
+- cast_of_characters: an object keyed by participant name, each value: {"role": their role in
+  the group, "communication_style": ..., "personality": ..., "contribution": ..., "strengths":
+  ..., "weaknesses": ..., "fun_observations": ..., "signature_behavior": ..., "favorite_emoji":
+  use the given top_emoji verbatim, "typical_reply_speed": a human description (not a number)
+  of their given avg_reply_time_minutes, "archetype": use the given archetype label verbatim,
+  don't invent a different one}.
+- relationship_map: {"narrative": overall read on how this group relates to each other, using
+  the given relationship metrics, closest_pair and most_playful_pair, "pairs": [{"pair":
+  [name, name], "description": what's actually going on between these two, grounded in their
+  given metrics}]}.
+- conversation_dna: {"if_this_chat_were_a_person": a vivid character sketch -- how they'd talk,
+  what kind of friend they'd be, their sense of humor -- synthesized from the group's aggregate
+  personality (sentiment, humor, support/conflict balance across the group)}.
+- hidden_patterns: a list of specific, surprising observations. Use the hidden_pattern_hints
+  given (who replies first after silence, weekend vs weekday behavior) as real findings to
+  interpret -- don't just restate them, explain what they reveal.
+- timeline: a narrative walk through the given timeline events in chronological order --
+  tell it like a story, not a bulleted log.
+- topic_evolution: {"narrative": ..., "rising": use the given rising topics, "fading": use the
+  given fading topics, "returning": use the given returning topics} -- explain what the shift
+  in topics reveals about the group, don't just list the topic names.
+- funniest_moments: a list of the funniest moments from the representative_messages given, each
+  with why it's funny -- specific, not generic.
+- awards: a list matching the given awards data EXACTLY on title and winner -- your only job
+  per award is writing an entertaining "reason" grounded in the given basis. Do not invent new
+  awards or change winners.
+- interesting_statistics: a curated list (5-8 max) of the most memorable numbers from everything
+  given -- not everything, just what's actually surprising or fun.
+- ai_insights: a list of paragraphs explaining WHY things happened -- interpret the patterns,
+  don't just restate them. This is the "explain the friendship" section.
+- predictions: a short list of playful, clearly-speculative predictions about this group's
+  future, grounded in the trends given (not absolute claims).
+- final_letter: a heartfelt closing paragraph, documentary-narrator-finishing-the-story energy.
+  Should leave the reader smiling. This is the emotional landing, don't rush it.
+"""
+
+
 def get_mode(mode_id: str) -> ReportMode:
     if mode_id not in REPORT_MODES:
         raise KeyError(f"Unknown report mode '{mode_id}'. Available: {', '.join(REPORT_MODES)}")
     return REPORT_MODES[mode_id]
+
+
+REPORT_MODES["wrapped"] = ReportMode(
+    id="wrapped",
+    name="Wrapped",
+    description="Spotify-Wrapped-style cinematic story of this chat -- the flagship report.",
+    persona="You're writing the flagship report for this chat: a Spotify-Wrapped-style, "
+    "documentary-narrator-meets-funniest-friend story of this specific group.",
+    section_keys=WRAPPED_SECTION_KEYS,
+    section_guidance=WRAPPED_SECTION_GUIDANCE,
+    voice_guide=WRAPPED_VOICE_GUIDE,
+)

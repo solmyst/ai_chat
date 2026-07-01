@@ -101,5 +101,40 @@ different-sender heuristic, not true reply threading (WhatsApp `.txt` exports do
 - [x] Dark mode: flash-avoidance inline script + toggle, respects OS preference by default
 - [x] Frontend build/typecheck/lint all clean
 
-**All 5 phases complete.** See ARCHITECTURE.md for the full list of known limitations and
-heuristic tradeoffs accumulated across phases -- nothing left unresolved silently.
+## Phase 6 — "Wrapped": Spotify-Wrapped-style AI chat report ✅
+
+- [x] `wrapped/signals.py`: per-participant raw signals (laughter/sarcasm/profanity ratios,
+      night fraction, chaos index, top emoji) — 7 tests
+- [x] `wrapped/archetypes.py`: rank-normalized classifier into 8 fixed archetypes + wildcard
+      fallback, each with a factual `basis` string — 6 tests
+- [x] `wrapped/awards.py`: 12 deterministic awards (max/min over existing metrics) — 7 tests
+- [x] `wrapped/eras.py`: monthly activity eras, peak/silence/longest-conversation snapshot,
+      topic rising/fading/returning labels — 6 tests
+- [x] `wrapped/patterns.py`: silence-breaker + weekday-vs-weekend patterns — 5 tests
+- [x] `wrapped/engine.py`: `build_wrapped_context()` combining everything above with the
+      existing Phase 2/3 analytics/relationships/topics/timeline — 6 tests
+- [x] `ai/prompts/voice_guide.py`: full Wrapped voice guide + shorter Ask Anything variant
+- [x] `ai/prompts/modes.py`: generalized `ReportMode` schema (`section_keys` /
+      `section_guidance` / `voice_guide`, all optional, default to the original 12-key
+      schema); registered `"wrapped"` as a 13th mode alongside the existing 12
+- [x] `ai/prompt_builder.py` / `ai/report_service.py` / `api/reports.py`: route `"wrapped"`
+      through `build_wrapped_context()` and its own section schema, transparently to callers
+- [x] `ai/qa_prompt.py`: Ask Anything now uses the same voice guide (shorter variant)
+- [x] 6 new prompt-schema tests, mode-count assertion updated 12 → 13
+- [x] **133 backend tests passing total** (43 of which are new Phase 6 tests — see
+      individual module counts above; run `pytest -q` in `backend/` to reproduce)
+- [x] Frontend: 16 section components under `components/wrapped/` (cover, executive summary,
+      group snapshot, conversation story, cast of characters flip-cards, relationship map
+      with hand-rolled circular SVG graph, conversation DNA, hidden patterns, timeline, topic
+      evolution, funniest moments, awards with tap-to-reveal reasons, interesting statistics,
+      AI insights, predictions, final letter) + shared helpers (`reveal.tsx`, `count-up.tsx`,
+      `utils.ts`)
+- [x] `wrapped-report.tsx` assembles all 16 sections in spec order
+- [x] `/chats/[id]/wrapped` route — same Gemini/manual-bridge generation flow as Reports
+- [x] Flagship CTA card added to `/chats/[id]` dashboard promoting Wrapped (added alongside
+      Reports/Ask AI, not replacing them, per explicit decision)
+- [x] Frontend build/typecheck/lint all clean
+
+**All 6 phases complete.** See ARCHITECTURE.md "Phase 6 additions" for the full design
+rationale and the one honestly-unverified piece (actual LLM prose tone/quality — untestable
+without a live Gemini key or a real manual-bridge round trip).

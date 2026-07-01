@@ -29,6 +29,14 @@ chat → Without media), and you'll see it parsed.
 cd backend && source .venv/bin/activate && python -m pytest tests/ -v
 ```
 
+## Your Chat, Wrapped
+
+A cinematic, Spotify-Wrapped-style story of a chat -- cover, cast of characters, relationship
+map, awards, funniest moments, predictions, and a closing letter -- built from real backend
+analytics (not invented by the LLM) and narrated in a conversational, funny, occasionally
+Hinglish voice. Find it at `/chats/{id}/wrapped`, promoted from the chat dashboard. Sits
+alongside the 12 other report modes below, not a replacement for them.
+
 ## AI reports (optional, $0)
 
 Reports work two ways -- pick whichever you want per report:
@@ -45,7 +53,7 @@ Reports work two ways -- pick whichever you want per report:
 
 ## Status
 
-All 5 phases complete: upload/parser, analytics, relationships/topics/timeline, AI reports,
-and interactive Ask AI with charts and dark mode. See `TASKS.md` for the full checklist and
-`ARCHITECTURE.md` for known limitations and heuristic tradeoffs -- there are several,
-documented deliberately rather than hidden.
+All 6 phases complete: upload/parser, analytics, relationships/topics/timeline, AI reports
+(12 modes + the "Wrapped" flagship), interactive Ask AI, charts, and dark mode. See
+`TASKS.md` for the full checklist and `ARCHITECTURE.md` for known limitations and heuristic
+tradeoffs -- there are several, documented deliberately rather than hidden.
