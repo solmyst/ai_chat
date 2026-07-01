@@ -265,3 +265,59 @@ export async function getReport(reportId: number): Promise<Report> {
 export function isPromptResponse(x: Report | GeneratePromptResponse): x is GeneratePromptResponse {
   return (x as GeneratePromptResponse).prompt !== undefined;
 }
+
+export interface HistoryTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface AskPromptResponse {
+  chat_id: number;
+  question: string;
+  prompt: string;
+}
+
+export interface AskAnswerResponse {
+  id: number;
+  chat_id: number;
+  question: string;
+  answer: string;
+  provider: string;
+  created_at: string;
+}
+
+export async function askQuestion(
+  chatId: number,
+  question: string,
+  provider: "gemini" | "manual",
+  history: HistoryTurn[] = []
+): Promise<AskAnswerResponse | AskPromptResponse> {
+  const res = await fetch(`${API_URL}/api/chats/${chatId}/ask`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question, provider, history }),
+  });
+  return handle<AskAnswerResponse | AskPromptResponse>(res);
+}
+
+export async function submitManualAnswer(
+  chatId: number,
+  question: string,
+  rawResponse: string
+): Promise<AskAnswerResponse> {
+  const res = await fetch(`${API_URL}/api/chats/${chatId}/ask/manual`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question, raw_response: rawResponse }),
+  });
+  return handle<AskAnswerResponse>(res);
+}
+
+export async function getAskHistory(chatId: number): Promise<AskAnswerResponse[]> {
+  const res = await fetch(`${API_URL}/api/chats/${chatId}/ask/history`);
+  return handle<AskAnswerResponse[]>(res);
+}
+
+export function isAskPromptResponse(x: AskAnswerResponse | AskPromptResponse): x is AskPromptResponse {
+  return (x as AskPromptResponse).prompt !== undefined;
+}

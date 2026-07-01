@@ -84,8 +84,22 @@ different-sender heuristic, not true reply threading (WhatsApp `.txt` exports do
       generic section renderer (`report-view.tsx`), past-reports list
 - [x] Frontend build/typecheck/lint all clean
 
-## Phase 5 — Interactive AI chat, charts, polish
+## Phase 5 — Interactive AI chat, charts, polish ✅
 
-- [ ] Retrieval-based Q&A over processed data (not full reprocessing per question)
-- [ ] Recharts visualizations across dashboard
-- [ ] Dark mode, general UI polish
+- [x] `ai/retrieval.py`: keyword-based message search (not embeddings — see ARCHITECTURE.md),
+      falls back to most-recent messages if nothing matches
+- [x] `ai/qa_prompt.py` + `ai/qa_service.py`: per-question prompt scoped to the same compact
+      stats/relationships/topics context plus a small keyword-retrieved message set and
+      recent conversation history — never a full reprocessing of the chat
+- [x] `POST /api/chats/{id}/ask` (gemini or manual), `POST .../ask/manual`, `GET .../ask/history`
+- [x] Q&A history persisted to SQLite (new `QAExchange` table)
+- [x] 12 new backend tests — caught and fixed 1 real gap before shipping (see
+      ARCHITECTURE.md "Phase 5 additions")
+- [x] Recharts: messages-per-participant bar chart, activity-by-hour line chart, topics-over-time
+      line chart — built from data the dashboard already loads, no new backend calls
+- [x] Ask AI page (`/chats/[id]/ask`) — conversational UI, same Gemini/manual-bridge choice as Reports
+- [x] Dark mode: flash-avoidance inline script + toggle, respects OS preference by default
+- [x] Frontend build/typecheck/lint all clean
+
+**All 5 phases complete.** See ARCHITECTURE.md for the full list of known limitations and
+heuristic tradeoffs accumulated across phases -- nothing left unresolved silently.

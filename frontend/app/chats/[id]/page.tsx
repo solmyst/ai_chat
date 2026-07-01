@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ChartsSection } from "@/components/charts-section";
 import { ParticipantCard } from "@/components/participant-card";
 import { RelationshipsSection } from "@/components/relationships-section";
 import { TimelineSection } from "@/components/timeline-section";
@@ -62,6 +63,9 @@ export default function ChatDashboardPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Chat overview</h1>
         <div className="flex gap-4">
+          <Link href={`/chats/${chatId}/ask`} className="text-sm text-muted-foreground underline">
+            Ask AI
+          </Link>
           <Link href={`/chats/${chatId}/reports`} className="text-sm text-muted-foreground underline">
             Reports
           </Link>
@@ -91,6 +95,8 @@ export default function ChatDashboardPage() {
               <StatBox label="Emojis used" value={analytics.overview.total_emojis} />
             </CardContent>
           </Card>
+
+          <ChartsSection analytics={analytics} topics={topics} />
 
           <div>
             <h2 className="mb-3 text-lg font-semibold">Participants</h2>

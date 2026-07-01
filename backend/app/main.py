@@ -16,6 +16,7 @@ load_dotenv()
 
 from app.api.analytics import router as analytics_router
 from app.api.relationships import router as relationships_router
+from app.api.qa import router as qa_router
 from app.api.reports import router as reports_router
 from app.api.timeline import router as timeline_router
 from app.api.topics import router as topics_router
@@ -53,3 +54,4 @@ app.include_router(relationships_router)
 app.include_router(topics_router)
 app.include_router(timeline_router)
 app.include_router(reports_router)
+app.include_router(qa_router)

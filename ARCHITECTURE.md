@@ -183,6 +183,36 @@ to Google's public API, so there's no legitimate reason to inherit a proxy, and 
 turned an unrelated environment quirk into a hard crash instead of a clean error. Regression
 test: `test_default_client_ignores_broken_system_proxy_env`.
 
+## Phase 5 additions
+
+- `backend/app/ai/retrieval.py`: keyword-based (not embedding-based) message search.
+  Deliberate choice: personal WhatsApp-scale chats don't need vector search, and adding one
+  would mean either a paid embeddings API (contradicts the whole point of this project) or a
+  local sentence-transformers model (heavy dependency, slow cold start, questionable payoff
+  at this scale). Falls back to the most recent N messages if no keywords match, so the model
+  always has *something* concrete to ground an answer in rather than an empty context.
+- Ask Anything reuses `ai/context.py` from Phase 4 (same stats/relationships/topics context
+  every report gets) plus a per-question retrieval slice plus recent conversation history —
+  this is what "retrieval over the processed data, not reprocessing the whole conversation"
+  means in practice here.
+- Same Gemini-or-manual-bridge choice as Reports, but manual is a much worse fit for a live
+  Q&A UI (copy/paste per message). It's still offered for consistency and to keep the $0
+  option available, but Gemini is clearly the intended primary path for this feature.
+- Charts: added entirely in the frontend using data the dashboard page already fetches
+  (`ChatAnalytics`, `TopicsResult`) — no new backend endpoints needed. Recharts, matching
+  the original tech-stack request.
+- Dark mode: a small inline script in `app/layout.tsx` sets the `dark` class before hydration
+  (checks `localStorage`, falls back to OS preference) to avoid a flash of the wrong theme —
+  the standard pattern for manual (non-`next-themes`) dark mode in Next.js. `<html>` has
+  `suppressHydrationWarning` because the script intentionally mutates the DOM before React
+  hydrates; this is the documented tradeoff of that pattern, not an oversight.
+
+**One real gap found via testing, fixed before shipping:** the keyword extractor for
+retrieval didn't have "about" in its stopword list, so `"find every joke about Goa"` would
+treat "about" as a search keyword, diluting relevance ranking for genuinely distinctive words
+like "goa" and "joke". Added "about" and a handful of other filler words
+(`can`, `could`, `please`, `tell`, `know`, `there`, `any`, `some`) to the stopword list.
+
 ## Known limitations (Phase 1)
 
 - WhatsApp reply detection: WhatsApp's `.txt` export has no native reply

@@ -45,5 +45,7 @@ Reports work two ways -- pick whichever you want per report:
 
 ## Status
 
-Phases 1-4 complete (upload/parser, analytics, relationships/topics/timeline, AI reports).
-See `TASKS.md` for what's next (Phase 5: interactive AI chat, charts, polish).
+All 5 phases complete: upload/parser, analytics, relationships/topics/timeline, AI reports,
+and interactive Ask AI with charts and dark mode. See `TASKS.md` for the full checklist and
+`ARCHITECTURE.md` for known limitations and heuristic tradeoffs -- there are several,
+documented deliberately rather than hidden.
