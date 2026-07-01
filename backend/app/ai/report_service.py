@@ -1,0 +1,19 @@
+"""Orchestrates context building -> prompt construction -> provider call."""
+from __future__ import annotations
+
+from app.ai.context import build_report_context
+from app.ai.prompt_builder import build_prompt
+from app.ai.prompts.modes import get_mode
+from app.ai.providers.base import AIProvider
+from app.analytics.types import AnalyzableMessage
+
+
+def build_prompt_for_chat(messages: list[AnalyzableMessage], mode_id: str) -> str:
+    mode = get_mode(mode_id)
+    context = build_report_context(messages)
+    return build_prompt(mode, context)
+
+
+def generate_report_sections(messages: list[AnalyzableMessage], mode_id: str, provider: AIProvider) -> dict:
+    prompt = build_prompt_for_chat(messages, mode_id)
+    return provider.generate_json(prompt)

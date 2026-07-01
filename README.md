@@ -29,6 +29,21 @@ chat → Without media), and you'll see it parsed.
 cd backend && source .venv/bin/activate && python -m pytest tests/ -v
 ```
 
+## AI reports (optional, $0)
+
+Reports work two ways -- pick whichever you want per report:
+
+- **Manual (uses your existing Claude subscription):** click "Copy prompt for Claude" in
+  the Reports tab, paste it into claude.ai, paste the response back. No setup needed.
+- **Gemini free tier (automated):** get a free key at https://aistudio.google.com/apikey
+  (no card, just don't enable billing on that project), then:
+  ```bash
+  cp backend/.env.example backend/.env
+  # edit backend/.env and set GEMINI_API_KEY
+  ```
+  Restart the backend after adding the key.
+
 ## Status
 
-Phase 1 complete (upload + WhatsApp parser). See `TASKS.md` for what's next.
+Phases 1-4 complete (upload/parser, analytics, relationships/topics/timeline, AI reports).
+See `TASKS.md` for what's next (Phase 5: interactive AI chat, charts, polish).

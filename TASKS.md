@@ -45,21 +45,44 @@ by nature (needs tone/context text can't give); profanity list is short/mild by 
 this is for a vibe-check stat, not moderation; "questions answered" uses a 30-minute
 different-sender heuristic, not true reply threading (WhatsApp `.txt` exports don't have one).
 
-## Phase 3 — Relationship graph, topic extraction, timeline
+## Phase 3 — Relationship graph, topic extraction, timeline ✅
 
-- [ ] `relationships/`: pairwise metrics (reply frequency, mentions, support/conflict
-      score, mutual engagement) → NetworkX weighted graph
-- [ ] `topics/`: recurring topic detection + frequency over time
-- [ ] `timeline/`: milestone detection (birthdays, trips, exams, etc.)
-- [ ] Graph/topic/timeline UI views
+- [x] `topics/`: keyword-lexicon topic tagging (13 categories) + monthly frequency timeseries
+- [x] `timeline/`: milestone keyword detection (birthday/exam/placement/festival/trip/
+      achievement/breakup), deduplicated per day+category
+- [x] `relationships/engine.py`: pairwise metrics using NetworkX —
+      reply counts + speed (direction-aware), mentions, conversation frequency,
+      longest conversation, mutual engagement score, support/conflict score,
+      shared topics, candidate inside-joke phrases (repeated trigrams across
+      ≥2 distinct days), weighted-degree centrality per participant
+- [x] `GET /api/chats/{id}/{relationships,topics,timeline}` endpoints
+- [x] 23 new backend tests (6 topics, 7 timeline, 10 relationships) — caught and fixed
+      2 real bugs before shipping (see ARCHITECTURE.md "Phase 3 additions")
+- [x] Dashboard sections: Relationships (per-pair cards), Topics (ranked bars), Timeline
+      (chronological list)
+- [x] Frontend build/typecheck/lint all clean
 
-## Phase 4 — AI providers, prompt modes, reports
+## Phase 4 — AI providers, prompt modes, reports ✅
 
-- [ ] `ai/` provider interface (`generate(prompt) -> json`)
-- [ ] Gemini free-tier provider (automated)
-- [ ] Manual Claude-bridge flow (build prompt → copy → paste response back)
-- [ ] Prompt templates per report mode (Funny, Deep Analysis, Roast, Therapist, etc.)
-- [ ] Structured JSON → report renderer (cards, badges, charts)
+- [x] `ai/context.py`: assembles the compact structured context (stats + relationships +
+      topics + timeline + capped representative samples) — never the raw chat
+- [x] `ai/samples.py`: picks up to 60 representative messages (laughter, sentiment
+      extremes, milestone-adjacent, one per participant), truncated to 200 chars each
+- [x] `ai/prompts/modes.py`: all 12 spec'd report modes (funny, deep analysis, relationship
+      analysis, psychology report, roast, therapist, executive summary, detective, story,
+      product manager, sociologist, friendship) — same JSON section schema, different persona
+- [x] `ai/prompt_builder.py`: combines persona + context into the final prompt
+- [x] `ai/providers/gemini.py`: real Gemini free-tier REST integration (generateContent
+      endpoint, verified against live docs), clear errors for missing key/rate limit/blocked
+- [x] `ai/parse_manual.py`: parses pasted-back Claude responses (strips code fences)
+- [x] `POST /api/chats/{id}/reports/generate` (gemini or manual), `POST .../reports/manual`,
+      `GET .../reports`, `GET /api/reports/{id}`, `GET /api/reports/modes`
+- [x] Reports persisted to SQLite (new `Report` table)
+- [x] 27 new backend tests — caught and fixed 1 real bug before shipping (see
+      ARCHITECTURE.md "Phase 4 additions")
+- [x] Frontend: mode picker, "Generate with Gemini" / "Copy prompt for Claude" flows,
+      generic section renderer (`report-view.tsx`), past-reports list
+- [x] Frontend build/typecheck/lint all clean
 
 ## Phase 5 — Interactive AI chat, charts, polish
 

@@ -7,10 +7,18 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
+from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+# Load backend/.env (GEMINI_API_KEY, GEMINI_MODEL) before anything reads env vars.
+load_dotenv()
+
 from app.api.analytics import router as analytics_router
+from app.api.relationships import router as relationships_router
+from app.api.reports import router as reports_router
+from app.api.timeline import router as timeline_router
+from app.api.topics import router as topics_router
 from app.api.upload import router as upload_router
 from app.db.session import init_db
 
@@ -41,3 +49,7 @@ def health() -> dict:
 
 app.include_router(upload_router)
 app.include_router(analytics_router)
+app.include_router(relationships_router)
+app.include_router(topics_router)
+app.include_router(timeline_router)
+app.include_router(reports_router)

@@ -98,6 +98,91 @@ token-efficiency requirement.
   the user as a caveated tag, e.g. "possibly sarcastic (low-confidence heuristic)"), because
   text-only heuristics can't reliably capture tone.
 
+## Phase 3 additions
+
+- `backend/app/topics/`: keyword-lexicon tagging (`lexicon.py` + `engine.py`), same
+  zero-cost/offline philosophy as cleaning detectors — this runs *before* the AI step
+  in Phase 4, per the pipeline diagram, so it has to be cheap and local.
+- `backend/app/timeline/`: same pattern for milestone detection, with same-day+same-category
+  deduplication so a birthday thread doesn't produce twenty separate events.
+- `backend/app/relationships/engine.py`: pairwise metrics + a NetworkX `Graph` used for
+  weighted-degree centrality (not just storage — `nx.Graph.degree(weight="weight")` is
+  the one non-trivial use of the library so far; community detection is a natural Phase 5+
+  extension once there's a UI that can show it).
+- `backend/app/analytics/sessions.py`: extracted the "conversation session" splitter
+  (gap > 6h = new session) so the relationship engine could reuse the same concept as
+  Phase 2's `conversation_starts`/`avg_reply_time` without touching already-tested code.
+
+**Two real bugs found via testing, both fixed before shipping:**
+
+1. A "shared session" was originally defined as "both participants sent *any* message in
+   the same session," which meant in a group chat, someone who never talked to a given
+   person could still show up as having a relationship with them (they just happened to
+   both be online). Fixed: a session only counts as shared between A and B if they had at
+   least one direct sender-switch between exactly those two.
+2. Even after that fix, group chats have a residual limitation worth knowing about: reply
+   detection is adjacency-based (whoever's message comes immediately after yours, in the
+   raw sequence), not true reply-threading — WhatsApp's `.txt` export doesn't have reply
+   metadata. In a 3+ person chat, if C's message happens to follow B's turn even though C
+   was actually replying to A, that shows up as one B→C "reply." This inflates
+   `conversation_frequency` slightly for incidental adjacency. `mutual_engagement_score`
+   (which requires *reciprocal* replies, not just one adjacency hit) is the more reliable
+   signal for "do these two actually talk to each other" in group chats — see
+   `test_charlie_bob_adjacency_artifact_but_zero_mutual_engagement` in
+   `test_relationships_engine.py` for a concrete example. Not fixed further: there's no
+   heuristic that reliably solves this without real reply metadata, and this is a known,
+   accepted tradeoff of the input format.
+
+**Other known heuristic tradeoffs:**
+
+- Inside-joke detection uses overlapping word-trigrams, so a single repeated 4+ word phrase
+  can surface as two or three highly similar candidate entries (e.g. "the great X" and
+  "great X incident"). Framed in the UI as "candidates worth a manual look," not a clean
+  final list — deduping overlapping n-grams is a reasonable future polish item, not done yet.
+- Support/conflict scores and topic/milestone keywords are short, curated, English-centric
+  lexicons. They'll under-detect anything outside that list (other languages, slang not
+  included) — extend the lexicon files directly if you notice systematic misses.
+
+## Phase 4 additions
+
+- `backend/app/ai/`: context builder, message sampler, prompt builder, provider interface,
+  Gemini implementation, manual-response parser — all pieces of the
+  "Statistics -> Relationships -> Topics -> Summary -> Samples -> Prompt -> AI -> JSON"
+  pipeline from the top-level spec.
+- **One JSON schema, twelve personas.** Every report mode returns the same 12 top-level
+  section keys (`overview`, `conversation_summary`, `participant_profiles`, `awards`,
+  `funniest_moments`, `relationship_map`, `interesting_statistics`, `hidden_patterns`,
+  `topic_analysis`, `timeline`, `predictions`, `conclusion`); only the persona/tone
+  instruction changes per mode (`ai/prompts/modes.py`). Keeps the frontend renderer
+  (`report-view.tsx`) generic instead of needing 12 different layouts.
+- **Gemini integration specifics** (verified against Google's live docs at build time,
+  not against a real key — see below): legacy `generateContent` REST endpoint (not the
+  newer Interactions API), `x-goog-api-key` header auth, `generationConfig.responseMimeType:
+  "application/json"` for guaranteed-valid JSON without a strict schema (kept loose
+  deliberately, matching the loose `sections: dict` report shape). Default model is
+  `gemini-2.5-flash`; `gemini-3.5-flash` is newer/current per Google's docs but its
+  free-tier availability wasn't independently confirmed, so 2.5-flash (confirmed free)
+  is the safer default. Override with `GEMINI_MODEL` in `backend/.env` if you've checked
+  https://aistudio.google.com/rate-limit and confirmed a newer model is free on your account.
+- **Not tested against a live Gemini key** — this project has none. The provider is unit
+  tested against a mocked HTTP transport (`httpx.MockTransport`), covering success, 401,
+  429, blocked/no-candidates, and invalid-JSON-despite-responseMimeType cases. Test it for
+  real the first time you add a key; if Google has changed the API shape since, the error
+  messages in `ai/providers/gemini.py` are written to be specific enough to debug from.
+- **Manual bridge**: `POST .../reports/generate` with `provider: "manual"` returns the built
+  prompt instead of calling anything — $0, uses your existing Claude subscription by hand.
+  `POST .../reports/manual` accepts the pasted-back response; Claude often wraps JSON in a
+  ` ```json ` fence even when told not to, so `parse_manual.py` strips that before parsing.
+
+**One real bug found via testing, fixed before shipping:** `GeminiProvider`'s default
+`httpx.Client()` inherits system/VPN proxy environment variables. In this build's sandbox, a
+`socks5h://` proxy var (a scheme older httpx releases don't recognize) crashed client
+*construction* entirely — before any request, before the "no API key" check even ran. Fixed
+by setting `trust_env=False` on the default client: this is a personal tool talking directly
+to Google's public API, so there's no legitimate reason to inherit a proxy, and doing so
+turned an unrelated environment quirk into a hard crash instead of a clean error. Regression
+test: `test_default_client_ignores_broken_system_proxy_env`.
+
 ## Known limitations (Phase 1)
 
 - WhatsApp reply detection: WhatsApp's `.txt` export has no native reply

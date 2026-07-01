@@ -4,8 +4,20 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ParticipantCard } from "@/components/participant-card";
+import { RelationshipsSection } from "@/components/relationships-section";
+import { TimelineSection } from "@/components/timeline-section";
+import { TopicsSection } from "@/components/topics-section";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getAnalytics, type ChatAnalytics } from "@/lib/api";
+import {
+  getAnalytics,
+  getRelationships,
+  getTimeline,
+  getTopics,
+  type ChatAnalytics,
+  type RelationshipGraph,
+  type TimelineEvent,
+  type TopicsResult,
+} from "@/lib/api";
 
 function StatBox({ label, value }: { label: string; value: string | number }) {
   return (
@@ -19,29 +31,50 @@ function StatBox({ label, value }: { label: string; value: string | number }) {
 export default function ChatDashboardPage() {
   const params = useParams<{ id: string }>();
   const chatId = Number(params.id);
+
   const [analytics, setAnalytics] = useState<ChatAnalytics | null>(null);
+  const [relationships, setRelationships] = useState<RelationshipGraph | null>(null);
+  const [topics, setTopics] = useState<TopicsResult | null>(null);
+  const [timeline, setTimeline] = useState<TimelineEvent[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!Number.isFinite(chatId)) return;
-    getAnalytics(chatId)
-      .then(setAnalytics)
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load analytics"));
+    Promise.all([
+      getAnalytics(chatId),
+      getRelationships(chatId),
+      getTopics(chatId),
+      getTimeline(chatId),
+    ])
+      .then(([a, r, t, tl]) => {
+        setAnalytics(a);
+        setRelationships(r);
+        setTopics(t);
+        setTimeline(tl);
+      })
+      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load chat data"));
   }, [chatId]);
+
+  const loaded = analytics && relationships && topics && timeline;
 
   return (
     <main className="mx-auto flex min-h-screen max-w-5xl flex-col gap-6 px-6 py-16">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Chat overview</h1>
-        <Link href="/chats" className="text-sm text-muted-foreground underline">
-          All chats
-        </Link>
+        <div className="flex gap-4">
+          <Link href={`/chats/${chatId}/reports`} className="text-sm text-muted-foreground underline">
+            Reports
+          </Link>
+          <Link href="/chats" className="text-sm text-muted-foreground underline">
+            All chats
+          </Link>
+        </div>
       </div>
 
       {error && <p className="text-sm text-destructive">{error}</p>}
-      {!analytics && !error && <p className="text-sm text-muted-foreground">Crunching numbers…</p>}
+      {!loaded && !error && <p className="text-sm text-muted-foreground">Crunching numbers…</p>}
 
-      {analytics && (
+      {loaded && (
         <>
           <Card>
             <CardHeader>
@@ -67,6 +100,10 @@ export default function ChatDashboardPage() {
               ))}
             </div>
           </div>
+
+          <RelationshipsSection graph={relationships} />
+          <TopicsSection topics={topics} />
+          <TimelineSection events={timeline} />
         </>
       )}
     </main>

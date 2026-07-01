@@ -119,3 +119,149 @@ export async function getAnalytics(chatId: number): Promise<ChatAnalytics> {
   const res = await fetch(`${API_URL}/api/chats/${chatId}/analytics`);
   return handle<ChatAnalytics>(res);
 }
+
+export interface SharedTopic {
+  topic: string;
+  count: number;
+}
+
+export interface InsideJoke {
+  phrase: string;
+  count: number;
+  first_seen: string;
+  last_seen: string;
+}
+
+export interface RelationshipEdge {
+  participant_a: string;
+  participant_b: string;
+  reply_count_a_to_b: number;
+  reply_count_b_to_a: number;
+  avg_reply_speed_a_to_b_minutes: number | null;
+  avg_reply_speed_b_to_a_minutes: number | null;
+  mentions_a_to_b: number;
+  mentions_b_to_a: number;
+  conversation_frequency: number;
+  longest_conversation_messages: number;
+  longest_conversation_duration_hours: number;
+  mutual_engagement_score: number;
+  support_score: number;
+  conflict_score: number;
+  shared_topics: SharedTopic[];
+  inside_jokes: InsideJoke[];
+}
+
+export interface RelationshipGraph {
+  nodes: string[];
+  edges: RelationshipEdge[];
+  centrality: Record<string, number>;
+}
+
+export interface TopicFrequency {
+  topic: string;
+  count: number;
+}
+
+export interface TopicTimeseriesPoint {
+  month: string;
+  counts: Record<string, number>;
+}
+
+export interface TopicsResult {
+  topics: TopicFrequency[];
+  timeseries: TopicTimeseriesPoint[];
+  total_messages_analyzed: number;
+  total_tagged_messages: number;
+}
+
+export interface TimelineEvent {
+  date: string;
+  category: string;
+  participants: string[];
+  snippet: string;
+}
+
+export async function getRelationships(chatId: number): Promise<RelationshipGraph> {
+  const res = await fetch(`${API_URL}/api/chats/${chatId}/relationships`);
+  return handle<RelationshipGraph>(res);
+}
+
+export async function getTopics(chatId: number): Promise<TopicsResult> {
+  const res = await fetch(`${API_URL}/api/chats/${chatId}/topics`);
+  return handle<TopicsResult>(res);
+}
+
+export async function getTimeline(chatId: number): Promise<TimelineEvent[]> {
+  const res = await fetch(`${API_URL}/api/chats/${chatId}/timeline`);
+  return handle<TimelineEvent[]>(res);
+}
+
+export interface ReportModeInfo {
+  id: string;
+  name: string;
+  description: string;
+}
+
+export interface Report {
+  id: number;
+  chat_id: number;
+  mode: string;
+  provider: string;
+  sections: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface ReportSummary {
+  id: number;
+  chat_id: number;
+  mode: string;
+  provider: string;
+  created_at: string;
+}
+
+export interface GeneratePromptResponse {
+  mode: string;
+  chat_id: number;
+  prompt: string;
+}
+
+export async function getReportModes(): Promise<ReportModeInfo[]> {
+  const res = await fetch(`${API_URL}/api/reports/modes`);
+  return handle<ReportModeInfo[]>(res);
+}
+
+export async function generateReport(
+  chatId: number,
+  mode: string,
+  provider: "gemini" | "manual"
+): Promise<Report | GeneratePromptResponse> {
+  const res = await fetch(`${API_URL}/api/chats/${chatId}/reports/generate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mode, provider }),
+  });
+  return handle<Report | GeneratePromptResponse>(res);
+}
+
+export async function submitManualReport(chatId: number, mode: string, rawResponse: string): Promise<Report> {
+  const res = await fetch(`${API_URL}/api/chats/${chatId}/reports/manual`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mode, raw_response: rawResponse }),
+  });
+  return handle<Report>(res);
+}
+
+export async function listReports(chatId: number): Promise<ReportSummary[]> {
+  const res = await fetch(`${API_URL}/api/chats/${chatId}/reports`);
+  return handle<ReportSummary[]>(res);
+}
+
+export async function getReport(reportId: number): Promise<Report> {
+  const res = await fetch(`${API_URL}/api/reports/${reportId}`);
+  return handle<Report>(res);
+}
+
+export function isPromptResponse(x: Report | GeneratePromptResponse): x is GeneratePromptResponse {
+  return (x as GeneratePromptResponse).prompt !== undefined;
+}
