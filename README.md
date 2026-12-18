@@ -4,6 +4,13 @@ Personal, local-first AI conversation intelligence. No accounts, no payments,
 no cloud — everything runs on your machine. See `ARCHITECTURE.md` for design
 and `TASKS.md` for build progress.
 
+Upload a WhatsApp export and get message analytics, a relationship graph, topics
+and a timeline, sentiment, 12 AI report modes, Ask AI, and a Spotify-Wrapped
+style story computed from your real numbers.
+
+**Stack:** FastAPI, SQLAlchemy + SQLite, networkx, VADER, Gemini (free tier, or a
+copy-paste prompt for any chat model) · Next.js + Recharts.
+
 ## Run it (two terminals)
 
 **Backend**
